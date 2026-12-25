@@ -223,6 +223,7 @@ export default function App() {
     const res = await sendLikeOrPass(user.uid, targetUid, 'like');
     setDiscoverProfiles((prev) => prev.filter((p) => p.ownerId !== targetUid));
     if (res.matched && res.matchId) {
+      setIncomingProfiles((prev) => prev.filter((p) => p.ownerId !== targetUid));
       showNotice('It is a match. Your private chat room is now open.');
       await loadWorkspaceData(user.uid);
       setActiveMatchId(res.matchId);
@@ -387,6 +388,8 @@ export default function App() {
                 matches={matches}
                 incomingProfiles={incomingProfiles}
                 profileMap={profileMap}
+                loading={dataLoading}
+                onRefresh={() => loadWorkspaceData(user.uid)}
                 onOpenChat={(matchId) => {
                   setActiveMatchId(matchId);
                   setActiveView('chats');

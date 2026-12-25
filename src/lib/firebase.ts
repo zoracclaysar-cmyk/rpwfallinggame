@@ -351,12 +351,21 @@ export async function sendLikeOrPass(
   const likeId = buildLikeId(fromUid, toUid);
   const path = `likes/${likeId}`;
   try {
-    await setDoc(doc(db, 'likes', likeId), {
-      fromUid,
-      toUid,
-      direction,
-      createdAt: serverTimestamp(),
-    });
+    const likeRef = doc(db, 'likes', likeId);
+    const existingLike = await getDoc(likeRef);
+    if (!existingLike.exists()) {
+      await setDoc(likeRef, {
+        fromUid,
+        toUid,
+        direction,
+        createdAt: serverTimestamp(),
+      });
+    } else if (existingLike.data().direction !== direction) {
+      await updateDoc(likeRef, {
+        direction,
+        createdAt: serverTimestamp(),
+      });
+    }
 
     if (direction === 'like') {
       // Check reciprocal like

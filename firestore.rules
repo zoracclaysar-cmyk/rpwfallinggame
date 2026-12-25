@@ -1,0 +1,316 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMatchDocId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 260 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'email',
+          'acceptedRulesVersion',
+          'privacyShieldEnabled',
+          'stripTrackingParams',
+          'blockThirdPartyAds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'email',
+          'acceptedRulesVersion',
+          'privacyShieldEnabled',
+          'stripTrackingParams',
+          'blockThirdPartyAds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 254
+        && data.acceptedRulesVersion is string && data.acceptedRulesVersion.size() >= 1 && data.acceptedRulesVersion.size() <= 32 && data.acceptedRulesVersion.matches('^[a-zA-Z0-9._\\-]+$')
+        && data.privacyShieldEnabled is bool
+        && data.stripTrackingParams is bool
+        && data.blockThirdPartyAds is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRpwProfile(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'rpName',
+          'handle',
+          'ageRange',
+          'pronouns',
+          'lookingFor',
+          'vibe',
+          'rpStyle',
+          'bio',
+          'avatarAccent',
+          'discoverable',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'rpName',
+          'handle',
+          'ageRange',
+          'pronouns',
+          'lookingFor',
+          'vibe',
+          'rpStyle',
+          'bio',
+          'avatarAccent',
+          'photoData',
+          'discoverable',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.rpName is string && data.rpName.size() >= 2 && data.rpName.size() <= 40
+        && data.handle is string && data.handle.size() >= 3 && data.handle.size() <= 30 && data.handle.matches('^[a-zA-Z0-9._]+$')
+        && data.ageRange in ['18-20', '21-24', '25-29', '30+']
+        && data.pronouns is string && data.pronouns.size() <= 24
+        && data.lookingFor in ['Chatmate', 'Slow-burn RP', 'Long-term Partner', 'Story Co-writer', 'Late-night Talks']
+        && data.vibe in ['Morning Soft', 'Night Owl', 'Poetic', 'Playful', 'Mystery']
+        && data.rpStyle in ['Literate', 'Semi-Lit', 'Casual', 'One-Liner', 'Flexible']
+        && data.bio is string && data.bio.size() >= 10 && data.bio.size() <= 320
+        && data.avatarAccent in ['dawn', 'rose', 'sage', 'slate', 'twilight', 'amber']
+        && (!('photoData' in data) || (
+          data.photoData is string
+          && data.photoData.size() <= 80000
+          && (
+            data.photoData == ''
+            || (data.photoData.size() >= 23 && data.photoData[0:23] == 'data:image/jpeg;base64,')
+            || (data.photoData.size() >= 23 && data.photoData[0:23] == 'data:image/webp;base64,')
+            || (data.photoData.size() >= 22 && data.photoData[0:22] == 'data:image/png;base64,')
+          )
+        ))
+        && data.discoverable is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLike(data) {
+      return data.keys().hasAll(['fromUid', 'toUid', 'direction', 'createdAt'])
+        && data.keys().hasOnly(['fromUid', 'toUid', 'direction', 'createdAt'])
+        && data.fromUid is string && data.fromUid == request.auth.uid && data.fromUid.size() <= 128 && data.fromUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.toUid is string && data.toUid.size() >= 1 && data.toUid.size() <= 128 && data.toUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.fromUid != data.toUid
+        && data.direction in ['like', 'pass']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMatch(data) {
+      return data.keys().hasAll(['userA', 'userB', 'lastMessagePreview', 'lastMessageAt', 'createdAt'])
+        && data.keys().hasOnly(['userA', 'userB', 'lastMessagePreview', 'lastMessageAt', 'createdAt'])
+        && data.userA is string && data.userA.size() >= 1 && data.userA.size() <= 128 && data.userA.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userB is string && data.userB.size() >= 1 && data.userB.size() <= 128 && data.userB.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userA != data.userB
+        && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 120
+        && data.lastMessageAt is timestamp
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['matchId', 'senderId', 'body', 'createdAt'])
+        && data.keys().hasOnly(['matchId', 'senderId', 'body', 'createdAt'])
+        && data.matchId is string && data.matchId.size() >= 3 && data.matchId.size() <= 260 && data.matchId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.senderId is string && data.senderId == request.auth.uid && data.senderId.size() <= 128 && data.senderId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBlockRecord(data) {
+      return data.keys().hasAll(['blockerId', 'blockedId', 'createdAt'])
+        && data.keys().hasOnly(['blockerId', 'blockedId', 'createdAt'])
+        && data.blockerId is string && data.blockerId == request.auth.uid && data.blockerId.size() <= 128 && data.blockerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.blockedId is string && data.blockedId.size() >= 1 && data.blockedId.size() <= 128 && data.blockedId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.blockerId != data.blockedId
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSafetyReport(data) {
+      return data.keys().hasAll(['reporterId', 'targetUid', 'reason', 'details', 'createdAt'])
+        && data.keys().hasOnly(['reporterId', 'targetUid', 'reason', 'details', 'createdAt'])
+        && data.reporterId is string && data.reporterId == request.auth.uid && data.reporterId.size() <= 128 && data.reporterId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.targetUid is string && data.targetUid.size() >= 1 && data.targetUid.size() <= 128 && data.targetUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.reason in ['Harassment', 'Underage Concern', 'Tracking or Doxxing', 'Spam or Ads', 'Impersonation', 'Other']
+        && data.details is string && data.details.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isMatchMember(matchId) {
+      let matchDoc = get(/databases/$(database)/documents/matches/$(matchId)).data;
+      return matchDoc.userA == request.auth.uid || matchDoc.userB == request.auth.uid;
+    }
+
+    // 1. Private user account & PII (owner-only)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserAccount(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'acceptedRulesVersion',
+          'privacyShieldEnabled',
+          'stripTrackingParams',
+          'blockThirdPartyAds',
+          'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+    }
+
+    // 2. Public RPW Profiles (zero PII; list strictly enforces discoverable == true)
+    match /profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (userId == request.auth.uid || resource == null || existing().discoverable == true);
+      allow list: if isSignedIn() && existing().discoverable == true;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidRpwProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidRpwProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'rpName',
+          'handle',
+          'ageRange',
+          'pronouns',
+          'lookingFor',
+          'vibe',
+          'rpStyle',
+          'bio',
+          'avatarAccent',
+          'photoData',
+          'discoverable',
+          'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+    }
+
+    // 3. Likes & Passes
+    match /likes/{likeId} {
+      allow get: if isSignedIn() && isValidMatchDocId(likeId) && (resource == null || existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow list: if isSignedIn() && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidMatchDocId(likeId)
+        && isValidLike(incoming())
+        && incoming().createdAt == request.time
+        && likeId == (incoming().fromUid + '_' + incoming().toUid)
+        && exists(/databases/$(database)/documents/profiles/$(incoming().toUid));
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidMatchDocId(likeId) && existing().fromUid == request.auth.uid;
+    }
+
+    // 4. Mutual Matches
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidMatchDocId(matchId) && (resource == null || existing().userA == request.auth.uid || existing().userB == request.auth.uid);
+      allow list: if isSignedIn() && (existing().userA == request.auth.uid || existing().userB == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidMatchDocId(matchId)
+        && isValidMatch(incoming())
+        && incoming().userA < incoming().userB
+        && matchId == (incoming().userA + '_' + incoming().userB)
+        && (incoming().userA == request.auth.uid || incoming().userB == request.auth.uid)
+        && incoming().createdAt == request.time
+        && incoming().lastMessageAt == request.time
+        && exists(/databases/$(database)/documents/profiles/$(incoming().userA))
+        && exists(/databases/$(database)/documents/profiles/$(incoming().userB));
+      allow update: if isSignedIn()
+        && isValidMatchDocId(matchId)
+        && isValidMatch(incoming())
+        && (existing().userA == request.auth.uid || existing().userB == request.auth.uid)
+        && incoming().userA == existing().userA
+        && incoming().userB == existing().userB
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastMessageAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview', 'lastMessageAt']);
+      allow delete: if isSignedIn() && isValidMatchDocId(matchId) && (existing().userA == request.auth.uid || existing().userB == request.auth.uid);
+
+      // 5. Real-time Chat Messages (Master Gate checks parent match)
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidMatchDocId(matchId) && isValidId(messageId) && isMatchMember(matchId);
+        allow list: if isSignedIn() && isMatchMember(matchId);
+        allow create: if isSignedIn()
+          && isValidMatchDocId(matchId)
+          && isValidId(messageId)
+          && isValidMessage(incoming())
+          && incoming().matchId == matchId
+          && incoming().createdAt == request.time
+          && isMatchMember(matchId);
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // 6. Block Records
+    match /blocks/{blockId} {
+      allow get: if isSignedIn() && isValidMatchDocId(blockId) && (resource == null || existing().blockerId == request.auth.uid);
+      allow list: if isSignedIn() && existing().blockerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidMatchDocId(blockId)
+        && isValidBlockRecord(incoming())
+        && blockId == (incoming().blockerId + '_' + incoming().blockedId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidMatchDocId(blockId) && existing().blockerId == request.auth.uid;
+    }
+
+    // 7. Safety Reports
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid;
+      allow list: if isSignedIn() && existing().reporterId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidSafetyReport(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

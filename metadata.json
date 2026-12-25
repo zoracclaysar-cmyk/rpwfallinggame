@@ -1,0 +1,8 @@
+{
+  "name": "Falling Game RPW",
+  "description": "A privacy-first RPW dating and chatmate app with automatic ad and tracking protection, Rules & Regulations onboarding, morning and night themes, and easy install for phone or computer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

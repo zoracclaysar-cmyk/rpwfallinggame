@@ -1,0 +1,323 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account settings and PII, isolated strictly to the owning user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Private email address (never shared on public profiles)."
+        },
+        "acceptedRulesVersion": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9._\\-]+$",
+          "description": "Version of the Rules and Regulations accepted by the user."
+        },
+        "privacyShieldEnabled": {
+          "type": "boolean",
+          "description": "Whether the built-in ad and tracker shield is active."
+        },
+        "stripTrackingParams": {
+          "type": "boolean",
+          "description": "Whether tracking query parameters are stripped automatically."
+        },
+        "blockThirdPartyAds": {
+          "type": "boolean",
+          "description": "Whether third-party ad domains and tracking beacons are blocked."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account record was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "acceptedRulesVersion",
+        "privacyShieldEnabled",
+        "stripTrackingParams",
+        "blockThirdPartyAds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RpwProfile": {
+      "title": "RpwProfile",
+      "description": "Public RPW dating persona visible only to authenticated users when discoverable is true. Contains zero PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "rpName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Roleplay display name."
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-zA-Z0-9._]+$",
+          "description": "Unique RPW username handle without @ symbol."
+        },
+        "ageRange": {
+          "type": "string",
+          "enum": ["18-20", "21-24", "25-29", "30+"],
+          "description": "Broad age bracket for privacy protection."
+        },
+        "pronouns": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Preferred pronouns."
+        },
+        "lookingFor": {
+          "type": "string",
+          "enum": ["Chatmate", "Slow-burn RP", "Long-term Partner", "Story Co-writer", "Late-night Talks"],
+          "description": "Primary connection goal."
+        },
+        "vibe": {
+          "type": "string",
+          "enum": ["Morning Soft", "Night Owl", "Poetic", "Playful", "Mystery"],
+          "description": "Roleplay conversational mood."
+        },
+        "rpStyle": {
+          "type": "string",
+          "enum": ["Literate", "Semi-Lit", "Casual", "One-Liner", "Flexible"],
+          "description": "Roleplay writing length and style."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 320,
+          "description": "Short character or RPW introduction with no contact links."
+        },
+        "avatarAccent": {
+          "type": "string",
+          "enum": ["dawn", "rose", "sage", "slate", "twilight", "amber"],
+          "description": "Palette accent used for the profile emblem card."
+        },
+        "photoData": {
+          "type": "string",
+          "maxLength": 80000,
+          "pattern": "^(|data:image\\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+)$",
+          "description": "Compressed 200x200 profile picture data URL with EXIF metadata stripped."
+        },
+        "discoverable": {
+          "type": "boolean",
+          "description": "Controls whether this profile appears in chatmate discovery."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "rpName",
+        "handle",
+        "ageRange",
+        "pronouns",
+        "lookingFor",
+        "vibe",
+        "rpStyle",
+        "bio",
+        "avatarAccent",
+        "discoverable",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Like": {
+      "title": "Like",
+      "description": "One-way like or pass action between two RPW profiles.",
+      "type": "object",
+      "properties": {
+        "fromUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "toUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["like", "pass"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["fromUid", "toUid", "direction", "createdAt"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Mutual RPW chatmate match container with parent membership fields.",
+      "type": "object",
+      "properties": {
+        "userA": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userB": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userA", "userB", "lastMessagePreview", "lastMessageAt", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Direct chat message stored inside a match subcollection.",
+      "type": "object",
+      "properties": {
+        "matchId": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["matchId", "senderId", "body", "createdAt"]
+    },
+    "BlockRecord": {
+      "title": "BlockRecord",
+      "description": "User block entry so blocked members are filtered out of discovery and chats.",
+      "type": "object",
+      "properties": {
+        "blockerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "blockedId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["blockerId", "blockedId", "createdAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "Report filed by a member regarding a Rules and Regulations violation.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["Harassment", "Underage Concern", "Tracking or Doxxing", "Spam or Ads", "Impersonation", "Other"]
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["reporterId", "targetUid", "reason", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account and privacy shield preferences, accessible only by the owner."
+    },
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/RpwProfile" },
+      "description": "Public RPW chatmate profile containing zero PII, visible when discoverable is true."
+    },
+    "/likes/{likeId}": {
+      "schema": { "$ref": "#/entities/Like" },
+      "description": "Like or pass interactions between RPW members."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/Match" },
+      "description": "Mutual matches storing both member UIDs and latest message preview."
+    },
+    "/matches/{matchId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Real-time chat messages strictly gated by parent match membership."
+    },
+    "/blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/BlockRecord" },
+      "description": "Personal block list records owned by blockerId."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "Member-submitted R&R safety reports."
+    }
+  }
+}
